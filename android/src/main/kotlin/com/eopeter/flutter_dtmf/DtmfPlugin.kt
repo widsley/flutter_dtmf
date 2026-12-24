@@ -93,14 +93,20 @@ class DtmfPlugin : FlutterPlugin, MethodCallHandler {
         }
 
         val streamType = AudioManager.STREAM_DTMF
-        var maxVolume = audioManager.getStreamMaxVolume(streamType)
         if (forceMaxVolume) {
-            maxVolume = 100
+            audioManager.setStreamVolume(
+                    streamType,
+                    audioManager.getStreamMaxVolume(streamType),
+                    0
+            )
         }
-        // Set the volume level as a percentage of the maximum
-        val targetVolume = (volume * maxVolume).toInt()
-        audioManager.setStreamVolume(streamType, targetVolume, 0)
-        val toneGenerator = ToneGenerator(streamType, targetVolume)
+        // The DTMF stream can share its volume with the ringer, so leave the stream volume as the
+        // user set it. ToneGenerator takes a volume relative to the stream, from 0 to 100.
+        val toneVolume =
+                (volume * ToneGenerator.MAX_VOLUME)
+                        .toInt()
+                        .coerceIn(ToneGenerator.MIN_VOLUME, ToneGenerator.MAX_VOLUME)
+        val toneGenerator = ToneGenerator(streamType, toneVolume)
 
         Thread {
                     for (digit in digits) {
